@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, pager with context %}
+{% block title %}البحث والتقارير{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>البحث والتقارير</h1><div class="sub">ابحث وصفِّ الطلبات ثم صدّر النتائج</div></div>
+  {% if can("reports.export") %}
+  <div class="actions">
+    <a class="btn" href="{{ url_for('reports.export_xlsx', **filters.as_args()) }}">{{ icon("download") }} تصدير Excel</a>
+    <a class="btn" href="{{ url_for('reports.print_report', **filters.as_args()) }}" target="_blank" rel="noopener">{{ icon("file") }} تصدير PDF / طباعة</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% include "orders/_filters.html" %}
+  <div class="card-body" style="border-bottom:1px solid var(--border)">
+    <div class="kpis" style="margin:0">
+      <div class="kpi"><span class="label">عدد الطلبات</span><span class="value num">{{ summary.n }}</span></div>
+      {% if financial %}
+      <div class="kpi"><span class="label">قيمة المبيعات (دون الملغاة)</span><span class="value" style="font-size:1.25rem"><span class="money">{{ summary.sales|money }}</span></span></div>
+      <div class="kpi"><span class="label">المُسلَّم</span><span class="value" style="font-size:1.25rem"><span class="money">{{ summary.delivered|money }}</span></span></div>
+      <div class="kpi"><span class="label">الخصومات / الضرائب</span><span class="value" style="font-size:1.05rem"><span class="money">{{ summary.discounts|money }}</span> / <span class="money">{{ summary.taxes|money }}</span></span></div>
+      {% endif %}
+    </div>
+    <div class="actions" style="margin-top:12px">
+      {% for key, label in STATUS_LABELS.items() %}
+        <span class="badge b-{{ STATUS_COLORS[key] }}">{{ label }}: <span class="num">{{ by_status.get(key, 0) }}</span></span>
+      {% endfor %}
+    </div>
+  </div>
+  {% if result.rows %}
+    {% include "orders/_table.html" %}
+    {{ pager(result, "reports.index", filters.as_args()) }}
+  {% else %}
+    <div class="empty">{{ icon("search") }}<h3>لا توجد نتائج</h3><p style="margin:0">لا توجد طلبات تطابق المعايير المحددة.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, pager with context %}
+{% block title %}العملاء{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>العملاء</h1><div class="sub">سجل العملاء وبيانات التواصل</div></div>
+  {% if can("customers.create") %}<div class="actions"><a class="btn btn-primary" href="{{ url_for('customers.create') }}">{{ icon("plus") }} عميل جديد</a></div>{% endif %}
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field grow">
+      <label for="q">بحث</label>
+      <div class="search-input">{{ icon("search") }}<input class="input" id="q" name="q" value="{{ q }}" placeholder="الاسم أو الهاتف أو البريد أو المدينة"></div>
+    </div>
+    <button class="btn" type="submit">بحث</button>
+    {% if q %}<a class="btn btn-ghost" href="{{ url_for('customers.index') }}">مسح</a>{% endif %}
+  </form>
+  {% if result.rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>العميل</th><th>الهاتف</th><th class="hide-sm">المدينة</th><th class="hide-md">البريد الإلكتروني</th><th>الطلبات</th><th class="hide-sm">آخر طلب</th><th></th></tr></thead>
+      <tbody>
+      {% for c in result.rows %}
+      <tr>
+        <td><a class="row-link" href="{{ url_for('customers.show', customer_id=c.id) }}">{{ c.name }}</a></td>
+        <td><span class="num">{{ c.phone }}</span></td>
+        <td class="hide-sm">{{ c.city or "—" }}</td>
+        <td class="hide-md"><span class="num">{{ c.email or "—" }}</span></td>
+        <td class="num">{{ c.orders_count }}</td>
+        <td class="hide-sm num">{{ c.last_order or "—" }}</td>
+        <td class="t-end nowrap">
+          {% if can("orders.create") %}<a class="btn btn-sm" href="{{ url_for('orders.create', customer_id=c.id) }}">{{ icon("plus") }} طلب</a>{% endif %}
+          {% if can("customers.edit") %}<a class="btn btn-sm btn-ghost" href="{{ url_for('customers.edit', customer_id=c.id) }}" aria-label="تعديل">{{ icon("edit") }}</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(result, "customers.index", {"q": q} if q else {}) }}
+  {% else %}
+  <div class="empty">{{ icon("users") }}
+    {% if q %}<h3>لا توجد نتائج</h3><p style="margin:0">لم يتم العثور على عملاء يطابقون «{{ q }}».</p>
+    {% else %}<h3>لا يوجد عملاء بعد</h3><p style="margin:0">أضف أول عميل لبدء تسجيل الطلبات.</p>
+      {% if can("customers.create") %}<a class="btn btn-primary" href="{{ url_for('customers.create') }}">{{ icon("plus") }} إضافة عميل</a>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

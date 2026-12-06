@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status_badge, pager, csrf with context %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{{ url_for('customers.index') }}">العملاء</a></div>
+    <h1>{{ customer.name }}</h1>
+    <div class="sub">عميل منذ <span class="num">{{ customer.created_at[:10] }}</span></div>
+  </div>
+  <div class="actions">
+    {% if can("orders.create") %}<a class="btn btn-primary" href="{{ url_for('orders.create', customer_id=customer.id) }}">{{ icon("plus") }} طلب جديد</a>{% endif %}
+    {% if can("customers.edit") %}<a class="btn" href="{{ url_for('customers.edit', customer_id=customer.id) }}">{{ icon("edit") }} تعديل</a>{% endif %}
+    {% if can("customers.delete") %}
+    <details class="confirm">
+      <summary class="btn btn-danger">{{ icon("trash") }} حذف</summary>
+      <div class="confirm-box" style="position:absolute;z-index:5;max-width:300px">
+        <p style="margin:0 0 10px">هل تريد حذف هذا العميل نهائياً؟ لا يمكن حذف عميل لديه طلبات.</p>
+        <form method="post" action="{{ url_for('customers.delete', customer_id=customer.id) }}">{{ csrf() }}
+          <button class="btn btn-danger btn-sm" type="submit">تأكيد الحذف</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <div class="card-head"><h2>سجل الطلبات</h2>
+      {% if stats %}<span class="muted small">{{ stats.n }} طلب · مفتوح {{ stats.open_n or 0 }}</span>{% endif %}</div>
+    {% if result is none %}
+      <div class="empty">ليست لديك صلاحية عرض الطلبات.</div>
+    {% elif result.rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>رقم الطلب</th><th class="hide-sm">تاريخ الطلب</th><th class="hide-sm">التسليم</th><th>الحالة</th><th class="t-end">الإجمالي</th></tr></thead>
+        <tbody>
+        {% for o in result.rows %}
+        <tr>
+          <td><a class="row-link num" href="{{ url_for('orders.show', order_id=o.id) }}">{{ o.order_number }}</a></td>
+          <td class="hide-sm num">{{ o.order_date }}</td>
+          <td class="hide-sm num">{{ o.delivery_date or "—" }}</td>
+          <td>{{ status_badge(o.status) }}</td>
+          <td class="t-end nowrap"><span class="money">{{ o.total|money(order_symbol(o)) }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pager(result, "customers.show", {"customer_id": customer.id}) }}
+    {% else %}
+      <div class="empty">{{ icon("orders") }}<h3>لا توجد طلبات لهذا العميل</h3>
+        {% if can("orders.create") %}<a class="btn btn-primary" href="{{ url_for('orders.create', customer_id=customer.id) }}">{{ icon("plus") }} إنشاء طلب</a>{% endif %}</div>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>بيانات التواصل</h2></div>
+      <div class="card-body">
+        <dl class="dl">
+          <dt>الهاتف</dt><dd><a class="num" href="tel:{{ customer.phone }}">{{ customer.phone }}</a></dd>
+          <dt>البريد</dt><dd>{% if customer.email %}<a class="num" href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}—{% endif %}</dd>
+          <dt>المدينة</dt><dd>{{ customer.city or "—" }}</dd>
+          <dt>العنوان</dt><dd>{{ customer.address or "—" }}</dd>
+          {% if customer.notes %}<dt>ملاحظات</dt><dd style="white-space:pre-line">{{ customer.notes }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+    {% if stats and can("dashboard.financials") %}
+    <div class="card"><div class="card-body">
+      <div class="muted small">إجمالي المشتريات (دون الملغاة)</div>
+      <div style="font-size:1.4rem;font-weight:700"><span class="money">{{ stats.spent|money }}</span></div>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+.git
+.github
+.env
+instance/
+**/__pycache__/
+.pytest_cache/
+.venv/
+*.db
+*.db-wal
+*.db-shm
+secret_key
+tests/

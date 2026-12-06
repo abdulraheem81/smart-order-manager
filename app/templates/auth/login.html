@@ -1,0 +1,29 @@
+{% extends "auth_base.html" %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block body %}
+<div class="auth-card">
+  <div class="auth-brand"><div class="brand-mark">{{ icon("box") }}</div><div class="brand-name">{{ settings.store_name }}</div></div>
+  <div class="card">
+    <div class="card-body">
+      <h1 style="font-size:1.2rem;margin-bottom:4px">تسجيل الدخول</h1>
+      <p class="muted small" style="margin:0 0 18px">أدخل بيانات حسابك للوصول إلى النظام.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}
+      <div class="alert-box alert-{{ cat }}" style="margin-bottom:14px">{{ msg }}</div>{% endfor %}{% endwith %}
+      {% if error %}<div class="alert-box alert-error" role="alert" style="margin-bottom:14px">{{ icon("alert") }}<div>{{ error }}</div></div>{% endif %}
+      <form method="post" novalidate>
+        {{ csrf() }}
+        <div class="field" style="margin-bottom:14px">
+          <label for="username">اسم المستخدم</label>
+          <input class="input ltr-input" id="username" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+        </div>
+        <div class="field" style="margin-bottom:18px">
+          <label for="password">كلمة المرور</label>
+          <input class="input ltr-input" id="password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">دخول</button>
+      </form>
+    </div>
+  </div>
+  <p class="muted small" style="text-align:center;margin-top:14px">نسيت كلمة المرور؟ تواصل مع مدير النظام لإعادة تعيينها.</p>
+</div>
+{% endblock %}

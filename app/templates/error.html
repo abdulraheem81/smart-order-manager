@@ -1,0 +1,15 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<div class="auth-card">
+  <div class="card"><div class="card-body" style="text-align:center;padding:36px 24px">
+    <div class="num" style="font-size:2.4rem;font-weight:700;color:var(--primary)">{{ code }}</div>
+    <h1 style="font-size:1.15rem;margin:6px 0 8px">{{ title }}</h1>
+    {% if detail %}<p class="muted">{{ detail }}</p>{% endif %}
+    <div class="actions" style="justify-content:center;margin-top:18px">
+      <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">العودة للرئيسية</a>
+      <button class="btn" type="button" data-back>رجوع</button>
+    </div>
+  </div></div>
+</div>
+{% endblock %}

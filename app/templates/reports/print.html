@@ -1,0 +1,48 @@
+{% from "macros.html" import icon with context %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تقرير الطلبات — {{ settings.store_name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="print-page" data-autoprint="1">
+<div class="print-toolbar">
+  <button class="btn btn-primary" type="button" data-print>{{ icon("print") }} حفظ PDF / طباعة</button>
+  <span class="muted small" style="align-self:center">اختر «حفظ بتنسيق PDF» من نافذة الطباعة</span>
+</div>
+<div class="print-sheet" style="max-width:1100px">
+  <div class="print-head">
+    <div><h1>تقرير الطلبات</h1><div>{{ settings.store_name }}</div></div>
+    <div style="text-align:end" class="small">
+      <div>تاريخ الإنشاء: <span class="num">{{ generated_at }}</span></div>
+      <div>المعايير: {{ filters_text }}</div>
+    </div>
+  </div>
+  <div class="print-summary">
+    <div class="print-box"><h3>عدد الطلبات</h3><strong class="num">{{ summary.n }}</strong></div>
+    {% if can("dashboard.financials") %}
+    <div class="print-box"><h3>المبيعات (دون الملغاة)</h3><strong class="money">{{ summary.sales|money }}</strong></div>
+    <div class="print-box"><h3>المُسلَّم</h3><strong class="money">{{ summary.delivered|money }}</strong></div>
+    <div class="print-box"><h3>الملغاة</h3><strong class="num">{{ by_status.get('cancelled', 0) }}</strong></div>
+    {% endif %}
+  </div>
+  {% if truncated %}<p><strong>تنبيه:</strong> تم عرض أول {{ rows|length }} طلب فقط. ضيّق نطاق التصفية.</p>{% endif %}
+  <table class="print-table">
+    <thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>تاريخ الطلب</th><th>التسليم</th><th>الحالة</th><th class="t-end">الإجمالي</th></tr></thead>
+    <tbody>
+    {% for o in rows %}
+      <tr>
+        <td class="num">{{ o.order_number }}</td><td>{{ o.customer_name }}</td><td class="num">{{ o.customer_phone }}</td>
+        <td class="num">{{ o.order_date }}</td><td>{% if o.delivery_date %}<span class="num">{{ o.delivery_date }}</span>{% if is_late(o) %} (متأخر){% endif %}{% else %}—{% endif %}</td>
+        <td>{{ STATUS_LABELS[o.status] }}</td><td class="t-end"><span class="money">{{ o.total|money(order_symbol(o)) }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" style="text-align:center">لا توجد طلبات تطابق المعايير.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="print-foot">Smart Order Manager — {{ generated_at }}</div>
+</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

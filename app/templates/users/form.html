@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, field_error, csrf with context %}
+{% block title %}{{ "تعديل مستخدم" if user else "مستخدم جديد" }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <div class="breadcrumb"><a href="{{ url_for('users.index') }}">المستخدمون</a></div>
+  <h1>{{ "تعديل المستخدم: " ~ user.full_name if user else "إضافة مستخدم جديد" }}</h1></div></div>
+<div class="card" style="max-width:760px">
+  <form class="card-body" method="post" novalidate autocomplete="off">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field {{ 'has-error' if errors.full_name }}"><label for="full_name">الاسم الكامل <span class="req">*</span></label>
+        <input class="input" id="full_name" name="full_name" value="{{ form.full_name or '' }}" maxlength="100" required>{{ field_error(errors, "full_name") }}</div>
+      <div class="field {{ 'has-error' if errors.username }}"><label for="username">اسم المستخدم {% if not user %}<span class="req">*</span>{% endif %}</label>
+        {% if user %}<input class="input ltr-input" id="username" value="{{ user.username }}" disabled><div class="help">لا يمكن تغيير اسم المستخدم.</div>
+        {% else %}<input class="input ltr-input" id="username" name="username" value="{{ form.username or '' }}" required>{% endif %}{{ field_error(errors, "username") }}</div>
+      <div class="field {{ 'has-error' if errors.role }}"><label for="role">الدور <span class="req">*</span></label>
+        <select class="input" id="role" name="role">
+          {% for key, label in ROLES.items() %}<option value="{{ key }}" {{ 'selected' if (form.role or 'employee') == key }}>{{ label }}</option>{% endfor %}
+        </select>
+        <div class="help">المدير: صلاحيات كاملة. الموظف: حسب الصلاحيات المحددة في الإعدادات.</div>{{ field_error(errors, "role") }}</div>
+      {% if user %}
+      <div class="field"><span class="label">حالة الحساب</span>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="is_active" value="1" {{ 'checked' if form.is_active }}> الحساب نشط ويمكنه تسجيل الدخول</label></div>
+      {% endif %}
+      <div class="field {{ 'has-error' if errors.password }}"><label for="password">{{ "كلمة مرور جديدة (اختياري)" if user else "كلمة المرور" }} {% if not user %}<span class="req">*</span>{% endif %}</label>
+        <input class="input ltr-input" id="password" type="password" name="password" autocomplete="new-password">
+        <div class="help">8 أحرف على الأقل وتجمع بين الأحرف والأرقام{% if user %}. اتركه فارغاً للإبقاء على كلمة المرور الحالية{% endif %}.</div>{{ field_error(errors, "password") }}</div>
+      <div class="field"><label for="password_confirm">تأكيد كلمة المرور</label>
+        <input class="input ltr-input" id="password_confirm" type="password" name="password_confirm" autocomplete="new-password"></div>
+    </div>
+    {% if user %}<p class="help">تغيير الدور أو الحالة أو كلمة المرور يسجّل خروج المستخدم من جميع أجهزته فوراً.</p>{% endif %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ "حفظ" if user else "إنشاء الحساب" }}</button>
+      <a class="btn" href="{{ url_for('users.index') }}">إلغاء</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

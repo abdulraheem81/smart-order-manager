@@ -1,0 +1,42 @@
+{% extends "auth_base.html" %}
+{% block title %}الإعداد الأولي{% endblock %}
+{% block body %}
+<div class="auth-card wide">
+  <div class="auth-brand"><div class="brand-mark">{{ icon("box") }}</div><div class="brand-name">Smart Order Manager</div></div>
+  <div class="card">
+    <div class="card-head"><div><h1 style="font-size:1.15rem">الإعداد الأولي للنظام</h1>
+      <div class="muted small">أنشئ حساب المدير وحدد بيانات متجرك. تظهر هذه الصفحة مرة واحدة فقط.</div></div></div>
+    <form class="card-body" method="post" novalidate>
+      {{ csrf() }}
+      <h2 class="section-title">بيانات المتجر</h2>
+      <div class="form-grid">
+        <div class="field full {{ 'has-error' if errors.store_name }}"><label for="store_name">اسم المتجر <span class="req">*</span></label>
+          <input class="input" id="store_name" name="store_name" value="{{ form.store_name }}" maxlength="100" required>{{ field_error(errors, "store_name") }}</div>
+        <div class="field {{ 'has-error' if errors.currency_code }}"><label for="currency_code">رمز العملة (ISO) <span class="req">*</span></label>
+          <input class="input ltr-input" id="currency_code" name="currency_code" value="{{ form.currency_code or 'YER' }}" maxlength="3" required>
+          <div class="help">مثل YER أو SAR أو USD</div>{{ field_error(errors, "currency_code") }}</div>
+        <div class="field {{ 'has-error' if errors.currency_symbol }}"><label for="currency_symbol">رمز العرض <span class="req">*</span></label>
+          <input class="input" id="currency_symbol" name="currency_symbol" value="{{ form.currency_symbol or 'ر.ي' }}" maxlength="8" required>{{ field_error(errors, "currency_symbol") }}</div>
+        <div class="field {{ 'has-error' if errors.currency_decimals }}"><label for="currency_decimals">المنازل العشرية</label>
+          <select class="input" id="currency_decimals" name="currency_decimals">
+            {% for d in ["0","1","2","3"] %}<option value="{{ d }}" {{ 'selected' if (form.currency_decimals or '0') == d }}>{{ d }}</option>{% endfor %}
+          </select>{{ field_error(errors, "currency_decimals") }}</div>
+      </div>
+      <hr class="sep">
+      <h2 class="section-title">حساب المدير</h2>
+      <div class="form-grid">
+        <div class="field {{ 'has-error' if errors.full_name }}"><label for="full_name">الاسم الكامل <span class="req">*</span></label>
+          <input class="input" id="full_name" name="full_name" value="{{ form.full_name }}" required>{{ field_error(errors, "full_name") }}</div>
+        <div class="field {{ 'has-error' if errors.username }}"><label for="username">اسم المستخدم <span class="req">*</span></label>
+          <input class="input ltr-input" id="username" name="username" value="{{ form.username }}" autocomplete="username" required>{{ field_error(errors, "username") }}</div>
+        <div class="field {{ 'has-error' if errors.password }}"><label for="password">كلمة المرور <span class="req">*</span></label>
+          <input class="input ltr-input" id="password" type="password" name="password" autocomplete="new-password" required>
+          <div class="help">8 أحرف على الأقل وتجمع بين الأحرف والأرقام</div>{{ field_error(errors, "password") }}</div>
+        <div class="field"><label for="password_confirm">تأكيد كلمة المرور <span class="req">*</span></label>
+          <input class="input ltr-input" id="password_confirm" type="password" name="password_confirm" autocomplete="new-password" required></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء الحساب والبدء</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

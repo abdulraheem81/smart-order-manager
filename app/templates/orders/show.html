@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status_badge, csrf with context %}
+{% block title %}الطلب {{ order.order_number }}{% endblock %}
+{% block content %}
+{% set sym = order_symbol(order) %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{{ url_for('orders.index') }}">الطلبات</a></div>
+    <h1>الطلب <span class="num">{{ order.order_number }}</span> {{ status_badge(order.status) }}</h1>
+    <div class="sub">أنشئ في <span class="num">{{ order.created_at|dt }}</span>{% if order.created_by_name %} بواسطة {{ order.created_by_name }}{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('orders.print_view', order_id=order.id) }}" target="_blank" rel="noopener">{{ icon("print") }} طباعة</a>
+    {% if can("orders.edit") and order.status not in ["delivered", "cancelled"] %}
+      <a class="btn" href="{{ url_for('orders.edit', order_id=order.id) }}">{{ icon("edit") }} تعديل</a>{% endif %}
+    {% if can("orders.delete") %}
+    <details class="confirm">
+      <summary class="btn btn-danger">{{ icon("trash") }} حذف</summary>
+      <div class="confirm-box" style="position:absolute;z-index:5;max-width:300px">
+        <p style="margin:0 0 10px">سيتم حذف الطلب وبنوده وسجل حالاته نهائياً. للاحتفاظ بالسجل استخدم «إلغاء الطلب» بدلاً من الحذف.</p>
+        <form method="post" action="{{ url_for('orders.delete', order_id=order.id) }}">{{ csrf() }}
+          <button class="btn btn-danger btn-sm" type="submit">تأكيد الحذف النهائي</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+
+{% if late %}<div class="alert-box alert-warning" style="margin-bottom:18px">{{ icon("clock") }}<div>هذا الطلب متأخر: كان موعد التسليم <span class="num">{{ order.delivery_date }}</span>.</div></div>{% endif %}
+
+<div class="grid grid-3">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>البنود</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>#</th><th>الوصف</th><th>الكمية</th><th class="t-end">سعر الوحدة</th><th class="t-end">الإجمالي</th></tr></thead>
+          <tbody>
+          {% for it in items %}
+          <tr><td class="num muted">{{ loop.index }}</td><td>{{ it.description }}</td><td class="num">{{ it.quantity|qty }}</td>
+            <td class="t-end nowrap"><span class="money">{{ it.unit_price|money(sym) }}</span></td>
+            <td class="t-end nowrap"><span class="money">{{ it.line_total|money(sym) }}</span></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body" style="border-top:1px solid var(--border)">
+        <div class="totals">
+          <div class="row"><span>المجموع الفرعي</span><span class="money">{{ order.subtotal|money(sym) }}</span></div>
+          {% if order.discount_amount %}<div class="row"><span>الخصم{% if order.discount_type == 'percent' %} (<span class="num">{{ order.discount_value|percent }}%</span>){% endif %}</span><span class="money">{{ order.discount_amount|money(sym) }}</span></div>{% endif %}
+          {% if order.tax_enabled %}<div class="row"><span>{{ settings.tax_label }} (<span class="num">{{ order.tax_rate|percent }}%</span>)</span><span class="money">{{ order.tax_amount|money(sym) }}</span></div>{% endif %}
+          <div class="row grand"><span>الإجمالي</span><span class="money">{{ order.total|money(sym) }}</span></div>
+        </div>
+      </div>
+    </div>
+    {% if order.notes %}
+    <div class="card"><div class="card-head"><h2>ملاحظات</h2></div><div class="card-body" style="white-space:pre-line">{{ order.notes }}</div></div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>حالة الطلب</h2></div>
+      <div class="card-body">
+        {% set flow = ["new", "confirmed", "in_progress", "ready", "delivered"] %}
+        {% set idx = flow.index(order.status) if order.status in flow else -1 %}
+        <div class="stepper {{ 'cancelled' if order.status == 'cancelled' }}">
+          {% for st in flow %}<span class="step {{ 'done' if loop.index0 <= idx }}" title="{{ STATUS_LABELS[st] }}"></span>{% endfor %}
+        </div>
+        <div class="stepper-labels"><span>جديد</span><span>تم التسليم</span></div>
+        {% if order.status == "cancelled" %}<p class="muted small" style="margin:10px 0 0">تم إلغاء هذا الطلب.</p>{% endif %}
+
+        {% if can("orders.status") and transitions %}
+        <form method="post" action="{{ url_for('orders.change_status', order_id=order.id) }}" style="margin-top:16px" class="stack">
+          {{ csrf() }}
+          <div class="field"><label for="status">تغيير الحالة إلى</label>
+            <select class="input" id="status" name="status" required>
+              {% for st in transitions %}<option value="{{ st }}">{{ STATUS_LABELS[st] }}</option>{% endfor %}
+            </select></div>
+          <div class="field"><label for="note">ملاحظة <span class="muted small">(إلزامية عند الإلغاء)</span></label>
+            <input class="input" id="note" name="note" maxlength="500"></div>
+          <button class="btn btn-primary btn-block" type="submit">تحديث الحالة</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>العميل</h2>
+        {% if can("customers.view") %}<a class="small" href="{{ url_for('customers.show', customer_id=order.customer_id) }}">الملف</a>{% endif %}</div>
+      <div class="card-body">
+        <dl class="dl">
+          <dt>الاسم</dt><dd>{{ order.customer_name }}</dd>
+          <dt>الهاتف</dt><dd><a class="num" href="tel:{{ order.customer_phone }}">{{ order.customer_phone }}</a></dd>
+          {% if order.customer_city %}<dt>المدينة</dt><dd>{{ order.customer_city }}</dd>{% endif %}
+          {% if order.customer_address %}<dt>العنوان</dt><dd>{{ order.customer_address }}</dd>{% endif %}
+          <dt>تاريخ الطلب</dt><dd class="num">{{ order.order_date }}</dd>
+          <dt>تاريخ التسليم</dt><dd>{% if order.delivery_date %}<span class="num">{{ order.delivery_date }}</span>{% else %}غير محدد{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>سجل تغييرات الحالة</h2></div>
+      <div class="card-body">
+        <ul class="timeline">
+          {% for h in history %}
+          <li>
+            <div>{% if h.from_status %}{{ STATUS_LABELS[h.from_status] }} ← {% endif %}<strong>{{ STATUS_LABELS[h.to_status] }}</strong></div>
+            <div class="when"><span class="num">{{ h.changed_at|dt }}</span> — {{ h.user_name or "مستخدم محذوف" }}</div>
+            {% if h.note %}<div class="note">{{ h.note }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

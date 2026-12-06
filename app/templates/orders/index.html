@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, pager with context %}
+{% block title %}الطلبات{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>الطلبات</h1><div class="sub">متابعة الطلبات ومراحل تنفيذها</div></div>
+  <div class="actions">
+    {% if can("reports.export") %}
+    <a class="btn" href="{{ url_for('reports.export_xlsx', **filters.as_args()) }}">{{ icon("download") }} Excel</a>
+    <a class="btn" href="{{ url_for('reports.print_report', **filters.as_args()) }}" target="_blank" rel="noopener">{{ icon("file") }} PDF</a>
+    {% endif %}
+    {% if can("orders.create") %}<a class="btn btn-primary" href="{{ url_for('orders.create') }}">{{ icon("plus") }} طلب جديد</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  {% include "orders/_filters.html" %}
+  {% if result.rows %}
+    {% include "orders/_table.html" %}
+    {{ pager(result, "orders.index", filters.as_args()) }}
+  {% else %}
+  <div class="empty">{{ icon("orders") }}
+    {% if filters.as_args() %}<h3>لا توجد طلبات مطابقة</h3><p style="margin:0">جرّب تغيير معايير البحث أو التصفية.</p>
+    {% else %}<h3>لا توجد طلبات بعد</h3>
+      {% if can("orders.create") %}<a class="btn btn-primary" href="{{ url_for('orders.create') }}">{{ icon("plus") }} إنشاء أول طلب</a>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

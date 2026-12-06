@@ -1,0 +1,19 @@
+{% from "macros.html" import icon, status_badge with context %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>رقم الطلب</th><th>العميل</th><th class="hide-md">الهاتف</th><th class="hide-sm">تاريخ الطلب</th><th class="hide-sm">التسليم</th><th>الحالة</th><th class="t-end">الإجمالي</th></tr></thead>
+    <tbody>
+    {% for o in result.rows %}
+    <tr>
+      <td><a class="row-link num" href="{{ url_for('orders.show', order_id=o.id) }}">{{ o.order_number }}</a></td>
+      <td>{{ o.customer_name }}</td>
+      <td class="hide-md"><span class="num">{{ o.customer_phone }}</span></td>
+      <td class="hide-sm num">{{ o.order_date }}</td>
+      <td class="hide-sm">{% if o.delivery_date %}<span class="num">{{ o.delivery_date }}</span>{% if is_late(o) %}<div class="late-flag">{{ icon("clock") }} متأخر</div>{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ status_badge(o.status) }}</td>
+      <td class="t-end nowrap"><span class="money">{{ o.total|money(order_symbol(o)) }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

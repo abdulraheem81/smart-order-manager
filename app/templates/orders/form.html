@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, field_error, csrf with context %}
+{% block title %}{{ "تعديل الطلب " ~ order.order_number if order else "طلب جديد" }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="breadcrumb"><a href="{{ url_for('orders.index') }}">الطلبات</a>{% if order %} / <a class="num" href="{{ url_for('orders.show', order_id=order.id) }}">{{ order.order_number }}</a>{% endif %}</div>
+    <h1>{{ "تعديل الطلب" if order else "إنشاء طلب جديد" }}</h1>
+    <div class="sub">{% if order %}رقم الطلب <span class="num">{{ order.order_number }}</span>{% else %}يُنشأ رقم الطلب تلقائياً عند الحفظ{% endif %}</div>
+  </div>
+</div>
+
+<form method="post" id="order-form" novalidate
+      data-decimals="{{ settings.currency_decimals }}" data-symbol="{{ settings.currency_symbol }}"
+      data-tax-rate="{{ tax_rate }}" data-lookup-url="{{ url_for('customers.lookup') }}">
+  {{ csrf() }}
+  {% if errors %}<div class="alert-box alert-error" style="margin-bottom:16px">{{ icon("alert") }}<div>لم يتم حفظ الطلب. يرجى تصحيح الأخطاء المشار إليها.</div></div>{% endif %}
+
+  <div class="card">
+    <div class="card-head"><h2>بيانات الطلب</h2></div>
+    <div class="card-body form-grid">
+      <div class="field full {{ 'has-error' if errors.customer_id }}">
+        <span class="label">العميل <span class="req">*</span></span>
+        <div class="picker" data-picker>
+          <input type="hidden" name="customer_id" value="{{ state.customer_id }}" data-picker-value>
+          <div class="picker-selected" data-picker-selected {{ 'hidden' if not state.customer_id }}>
+            <span data-picker-label>{{ state.customer_label }}</span>
+            <button class="btn btn-sm btn-ghost" type="button" data-picker-clear>تغيير</button>
+          </div>
+          <div data-picker-search {{ 'hidden' if state.customer_id }}>
+            <div class="search-input">{{ icon("search") }}<input class="input" type="search" autocomplete="off" placeholder="ابحث باسم العميل أو رقم الهاتف…" data-picker-input aria-label="بحث عن عميل"></div>
+            <div class="picker-list" data-picker-list role="listbox"></div>
+            {% if can("customers.create") %}<div class="help">عميل جديد؟ <a href="{{ url_for('customers.create', next='order') }}">أضفه أولاً</a> ثم تابع الطلب.</div>{% endif %}
+          </div>
+        </div>
+        {{ field_error(errors, "customer_id") }}
+      </div>
+      <div class="field {{ 'has-error' if errors.order_date }}"><label for="order_date">تاريخ الطلب <span class="req">*</span></label>
+        <input class="input" type="date" id="order_date" name="order_date" value="{{ state.order_date }}" required>{{ field_error(errors, "order_date") }}</div>
+      <div class="field {{ 'has-error' if errors.delivery_date }}"><label for="delivery_date">تاريخ التسليم المتوقع</label>
+        <input class="input" type="date" id="delivery_date" name="delivery_date" value="{{ state.delivery_date }}">{{ field_error(errors, "delivery_date") }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>المنتجات والخدمات</h2>
+      <button class="btn btn-sm" type="button" data-add-item>{{ icon("plus") }} إضافة بند</button></div>
+    <div class="card-body">
+      {% if errors.get("items") %}<div class="alert-box alert-error" style="margin-bottom:12px" role="alert">{{ errors.get("items") }}</div>{% endif %}
+      <table class="table items-table">
+        <thead><tr><th>الوصف</th><th class="col-qty">الكمية</th><th class="col-price">سعر الوحدة</th><th class="col-total">الإجمالي</th><th class="col-del"></th></tr></thead>
+        <tbody data-items>
+        {% for it in state["items"] %}
+          <tr data-item>
+            <td data-label="الوصف"><input class="input" name="item_description" value="{{ it.description }}" maxlength="200" placeholder="اسم المنتج أو الخدمة" required></td>
+            <td class="col-qty" data-label="الكمية"><input class="input ltr-input" name="item_quantity" value="{{ it.quantity }}" inputmode="decimal" required data-qty></td>
+            <td class="col-price" data-label="سعر الوحدة"><input class="input ltr-input" name="item_price" value="{{ it.price }}" inputmode="decimal" placeholder="0" required data-price></td>
+            <td class="col-total" data-label="الإجمالي"><span class="money" data-line-total>—</span></td>
+            <td class="col-del"><button class="btn btn-sm btn-ghost" type="button" data-remove-item aria-label="حذف البند">{{ icon("trash") }}</button></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <template id="item-template">
+        <tr data-item>
+          <td data-label="الوصف"><input class="input" name="item_description" maxlength="200" placeholder="اسم المنتج أو الخدمة" required></td>
+          <td class="col-qty" data-label="الكمية"><input class="input ltr-input" name="item_quantity" value="1" inputmode="decimal" required data-qty></td>
+          <td class="col-price" data-label="سعر الوحدة"><input class="input ltr-input" name="item_price" inputmode="decimal" placeholder="0" required data-price></td>
+          <td class="col-total" data-label="الإجمالي"><span class="money" data-line-total>—</span></td>
+          <td class="col-del"><button class="btn btn-sm btn-ghost" type="button" data-remove-item aria-label="حذف البند">{{ icon("trash") }}</button></td>
+        </tr>
+      </template>
+
+      <div class="grid grid-2" style="margin-top:18px;align-items:start">
+        <div class="field {{ 'has-error' if errors.notes }}"><label for="notes">ملاحظات</label>
+          <textarea class="input" id="notes" name="notes" maxlength="2000" placeholder="تعليمات خاصة، تفاصيل التوصيل…">{{ state.notes }}</textarea>{{ field_error(errors, "notes") }}</div>
+        <div class="totals">
+          <div class="row"><span>المجموع الفرعي</span><strong class="money" data-subtotal>—</strong></div>
+          <div class="row">
+            <span>الخصم</span>
+            <div class="discount-inputs">
+              <select class="input" name="discount_type" data-discount-type aria-label="نوع الخصم">
+                <option value="amount" {{ 'selected' if state.discount_type == 'amount' }}>مبلغ</option>
+                <option value="percent" {{ 'selected' if state.discount_type == 'percent' }}>نسبة %</option>
+              </select>
+              <input class="input ltr-input" name="discount_value" value="{{ state.discount_value }}" inputmode="decimal" placeholder="0" style="width:110px" data-discount aria-label="قيمة الخصم">
+            </div>
+          </div>
+          {{ field_error(errors, "discount_value") }}
+          <div class="row"><span class="muted">قيمة الخصم</span><span class="money" data-discount-amount>—</span></div>
+          <div class="row">
+            <label class="check"><input type="checkbox" name="tax_enabled" value="1" {{ 'checked' if state.tax_enabled }} data-tax-enabled>
+              {{ settings.tax_label }} (<span class="num">{{ tax_rate|percent }}%</span>)</label>
+            <span class="money" data-tax>—</span>
+          </div>
+          <div class="row grand"><span>الإجمالي</span><span class="money" data-total>—</span></div>
+          {% if tax_rate == 0 %}<div class="help">نسبة الضريبة الحالية 0%. يمكن للمدير تعديلها من الإعدادات.</div>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ icon("check") }} {{ "حفظ التعديلات" if order else "حفظ الطلب" }}</button>
+    <a class="btn" href="{{ url_for('orders.show', order_id=order.id) if order else url_for('orders.index') }}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/order_form.js') }}"></script>{% endblock %}

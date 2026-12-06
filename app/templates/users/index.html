@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block title %}المستخدمون{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>المستخدمون والصلاحيات</h1><div class="sub">حسابات الدخول وأدوارها. تُضبط صلاحيات الموظفين من <a href="{{ url_for('settings.index') }}#permissions">الإعدادات</a>.</div></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('users.create') }}">{{ icon("plus") }} مستخدم جديد</a></div>
+</div>
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th class="hide-sm">آخر دخول</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.full_name }}</strong>{% if u.id == current_user.id %} <span class="muted small">(أنت)</span>{% endif %}</td>
+        <td><span class="num">{{ u.username }}</span></td>
+        <td><span class="badge {{ 'b-indigo' if u.role == 'admin' else 'b-gray' }}">{{ ROLES[u.role] }}</span></td>
+        <td>{% if u.is_active %}<span class="badge b-green">نشط</span>{% else %}<span class="badge b-red">موقوف</span>{% endif %}</td>
+        <td class="hide-sm num">{{ (u.last_login_at or "—")|dt }}</td>
+        <td class="t-end"><a class="btn btn-sm" href="{{ url_for('users.edit', user_id=u.id) }}">{{ icon("edit") }} تعديل</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, status_badge with context %}
+{% block title %}لوحة التحكم{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>لوحة التحكم</h1>
+    <div class="sub">ملخص النشاط — {{ periods[period] }}</div>
+  </div>
+  <div class="actions">
+    <div class="seg" role="group" aria-label="الفترة">
+      {% for key, label in periods.items() %}
+      <a href="{{ url_for('dashboard.index', period=key, chart=chart_range) }}" class="{{ 'on' if key == period }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    {% if can("orders.create") %}<a class="btn btn-primary" href="{{ url_for('orders.create') }}">{{ icon("plus") }} طلب جديد</a>{% endif %}
+  </div>
+</div>
+
+{% if stats.total == 0 and period == "all" %}
+<div class="card" style="margin-bottom:18px">
+  <div class="empty">
+    {{ icon("box") }}
+    <h3>لا توجد طلبات بعد</h3>
+    <p style="margin:0">ابدأ بإضافة {% if not has_customers %}أول عميل ثم {% endif %}أول طلب، وستظهر المؤشرات هنا تلقائياً.</p>
+    {% if not has_customers and can("customers.create") %}
+      <a class="btn btn-primary" href="{{ url_for('customers.create') }}">{{ icon("plus") }} إضافة عميل</a>
+    {% elif can("orders.create") %}
+      <a class="btn btn-primary" href="{{ url_for('orders.create') }}">{{ icon("plus") }} إنشاء طلب</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="kpis">
+  <a class="kpi" href="{{ url_for('orders.index') }}">
+    <span class="label"><span class="dot dot-primary"></span>إجمالي الطلبات</span>
+    <span class="value num">{{ stats.total }}</span>
+    <span class="hint">{{ periods[period] }}</span>
+  </a>
+  <a class="kpi" href="{{ url_for('orders.index', status='new') }}">
+    <span class="label"><span class="dot dot-blue"></span>الطلبات الجديدة</span>
+    <span class="value num">{{ stats.new }}</span>
+    <span class="hint">بانتظار التأكيد</span>
+  </a>
+  <a class="kpi" href="{{ url_for('orders.index', status='in_progress') }}">
+    <span class="label"><span class="dot dot-amber"></span>قيد التنفيذ</span>
+    <span class="value num">{{ stats.in_progress }}</span>
+    <span class="hint">مؤكد {{ stats.by_status.confirmed }} · تنفيذ {{ stats.by_status.in_progress }} · جاهز {{ stats.by_status.ready }}</span>
+  </a>
+  <a class="kpi" href="{{ url_for('orders.index', status='delivered') }}">
+    <span class="label"><span class="dot dot-green"></span>الطلبات المكتملة</span>
+    <span class="value num">{{ stats.delivered }}</span>
+    <span class="hint">تم التسليم</span>
+  </a>
+  <a class="kpi" href="{{ url_for('orders.index', status='cancelled') }}">
+    <span class="label"><span class="dot dot-gray"></span>الطلبات الملغاة</span>
+    <span class="value num">{{ stats.cancelled }}</span>
+    <span class="hint">{% if stats.total %}{{ (stats.cancelled * 100 / stats.total)|round(1) }}% من الطلبات{% else %}—{% endif %}</span>
+  </a>
+  <a class="kpi {{ 'alert' if stats.late }}" href="{{ url_for('orders.index', late='1') }}">
+    <span class="label"><span class="dot dot-red"></span>الطلبات المتأخرة</span>
+    <span class="value num">{{ stats.late }}</span>
+    <span class="hint">تجاوزت موعد التسليم (كل الفترات)</span>
+  </a>
+  {% if financial %}
+  <div class="kpi wide">
+    <span class="label"><span class="dot dot-teal"></span>إجمالي قيمة المبيعات</span>
+    <span class="value"><span class="money">{{ stats.sales|money }}</span></span>
+    <span class="hint">كل الطلبات غير الملغاة · منها مُسلَّم: <span class="money">{{ stats.delivered_sales|money }}</span></span>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <div class="card-head">
+      <h2>حركة الطلبات{% if financial %} والمبيعات{% endif %}</h2>
+      <div class="seg" role="group" aria-label="مدى الرسم">
+        <a href="{{ url_for('dashboard.index', period=period, chart='30d') }}" class="{{ 'on' if chart_range == '30d' }}">آخر 30 يوماً</a>
+        <a href="{{ url_for('dashboard.index', period=period, chart='12m') }}" class="{{ 'on' if chart_range == '12m' }}">آخر 12 شهراً</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-legend" style="margin-bottom:10px">
+        <span><i style="background:#9cc3c4"></i>عدد الطلبات</span>
+        {% if financial %}<span><i style="background:#c4472f"></i>قيمة المبيعات ({{ settings.currency_symbol }})</span>{% endif %}
+      </div>
+      <div class="chart-box" id="orders-chart" role="img" aria-label="رسم بياني لحركة الطلبات"></div>
+      <script type="application/json" id="chart-data">{{ {"data": chart, "meta": chart_meta, "range": chart_range}|tojson }}</script>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>توزيع الحالات</h2></div>
+    <div class="card-body">
+      <div class="status-bars">
+        {% set maxn = [stats.by_status.values()|max, 1]|max %}
+        {% for key, n in stats.by_status.items() %}
+        <a class="sb-row" href="{{ url_for('orders.index', status=key) }}" style="color:inherit;text-decoration:none">
+          <span>{{ STATUS_LABELS[key] }}</span>
+          <span class="sb-track"><span class="sb-fill dot-{{ STATUS_COLORS[key] }}" style="display:block;width:{{ (n * 100 / maxn)|round(1) }}%"></span></span>
+          <span class="sb-n num">{{ n }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-top:18px">
+  <div class="card">
+    <div class="card-head"><h2>{{ icon("alert") }} طلبات متأخرة</h2>
+      {% if late_orders %}<a class="small" href="{{ url_for('orders.index', late='1') }}">عرض الكل</a>{% endif %}</div>
+    {% if late_orders %}
+    <ul class="list">
+      {% for o in late_orders %}
+      <li>
+        <div><a class="row-link num" href="{{ url_for('orders.show', order_id=o.id) }}">{{ o.order_number }}</a>
+          <div class="meta">{{ o.customer_name }}</div></div>
+        <div style="text-align:end"><span class="late-flag">موعد التسليم <span class="num">{{ o.delivery_date }}</span></span>
+          <div>{{ status_badge(o.status) }}</div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty" style="padding:28px">{{ icon("check") }}<div>لا توجد طلبات متأخرة.</div></div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>{{ icon("clock") }} تسليمات خلال 7 أيام</h2></div>
+    {% if upcoming %}
+    <ul class="list">
+      {% for o in upcoming %}
+      <li>
+        <div><a class="row-link num" href="{{ url_for('orders.show', order_id=o.id) }}">{{ o.order_number }}</a>
+          <div class="meta">{{ o.customer_name }}</div></div>
+        <div style="text-align:end"><span class="num small">{{ o.delivery_date }}</span><div>{{ status_badge(o.status) }}</div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<div class="empty" style="padding:28px">{{ icon("clock") }}<div>لا توجد تسليمات قريبة.</div></div>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="card-head"><h2>أحدث الطلبات</h2><a class="small" href="{{ url_for('orders.index') }}">كل الطلبات</a></div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>رقم الطلب</th><th>العميل</th><th class="hide-sm">التاريخ</th><th>الحالة</th>{% if financial %}<th class="t-end">الإجمالي</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for o in recent %}
+        <tr>
+          <td><a class="row-link num" href="{{ url_for('orders.show', order_id=o.id) }}">{{ o.order_number }}</a></td>
+          <td>{{ o.customer_name }}</td>
+          <td class="hide-sm num">{{ o.order_date }}</td>
+          <td>{{ status_badge(o.status) }}</td>
+          {% if financial %}<td class="t-end nowrap"><span class="money">{{ o.total|money(order_symbol(o)) }}</span></td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty" style="padding:28px">لا توجد طلبات.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/chart.js') }}"></script>{% endblock %}

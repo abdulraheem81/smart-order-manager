@@ -1,0 +1,23 @@
+# Runtime data — never commit databases or secrets
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+secret_key
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

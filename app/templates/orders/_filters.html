@@ -1,0 +1,20 @@
+{% from "macros.html" import icon with context %}
+<form class="filters" method="get">
+  <div class="field grow">
+    <label for="q">بحث</label>
+    <div class="search-input">{{ icon("search") }}<input class="input" id="q" name="q" value="{{ filters.q }}" placeholder="رقم الطلب أو اسم العميل أو الهاتف"></div>
+  </div>
+  <div class="field">
+    <label for="status">الحالة</label>
+    <select class="input" id="status" name="status">
+      <option value="">كل الحالات</option>
+      {% for key, label in STATUS_LABELS.items() %}<option value="{{ key }}" {{ 'selected' if filters.status == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field"><label for="date_from">من تاريخ</label><input class="input" type="date" id="date_from" name="date_from" value="{{ filters.date_from }}"></div>
+  <div class="field"><label for="date_to">إلى تاريخ</label><input class="input" type="date" id="date_to" name="date_to" value="{{ filters.date_to }}"></div>
+  <div class="field" style="min-width:auto"><label class="check" style="height:40px"><input type="checkbox" name="late" value="1" {{ 'checked' if filters.late }}> المتأخرة فقط</label></div>
+  {% if filters.customer_id %}<input type="hidden" name="customer_id" value="{{ filters.customer_id }}">{% endif %}
+  <button class="btn" type="submit">تطبيق</button>
+  {% if filters.as_args() %}<a class="btn btn-ghost" href="{{ url_for(request.endpoint) }}">مسح</a>{% endif %}
+</form>
